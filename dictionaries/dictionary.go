@@ -113,5 +113,5 @@ func (d *Dictionary[T]) List(limit int) []T {
 	if limit <= 0 || limit > len(d.Data) {
 		limit = len(d.Data)
 	}
-	return d.Data[:limit]
+	return append([]T(nil), d.Data[:limit]...)
 }
