@@ -74,21 +74,33 @@ func similarityScore(value, query string) float64 {
 		return 0.75
 	}
 
+	valueRunes := []rune(value)
+	queryRunes := []rune(query)
+
+	maxLength := max(len(valueRunes), len(queryRunes))
+	minLength := min(len(valueRunes), len(queryRunes))
+
+	if minLength < 4 {
+		return 0
+	}
+
 	distance := levenshtein(value, query)
 
-	maxLength := max(len([]rune(value)), len([]rune(query)))
+	maxDistance := 1
 
-	if maxLength == 0 {
+	if minLength >= 8 {
+		maxDistance = 2
+	}
+
+	if minLength >= 12 {
+		maxDistance = 3
+	}
+
+	if distance > maxDistance {
 		return 0
 	}
 
-	result := 1.0 - float64(distance)/float64(maxLength)
-
-	if result < 0 {
-		return 0
-	}
-
-	return result
+	return 1.0 - float64(distance)/float64(maxLength)
 }
 
 func levenshtein(a, b string) int {
