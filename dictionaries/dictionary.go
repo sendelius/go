@@ -108,10 +108,3 @@ func (d *Dictionary[T]) Search(value string, config SearchConfig[T]) []SearchRes
 
 	return results
 }
-
-func (d *Dictionary[T]) List(limit int) []T {
-	if limit <= 0 || limit > len(d.Data) {
-		limit = len(d.Data)
-	}
-	return append([]T(nil), d.Data[:limit]...)
-}
