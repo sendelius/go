@@ -109,17 +109,16 @@ func (h *Response) writeResponse(w http.ResponseWriter, r *http.Request, data an
 	}
 
 	if data == nil {
-		data = map[string]string{}
+		data = map[string]any{}
 	}
 
-	switch v := data.(type) {
-	case map[string]any:
-		if _, ok := v["status"]; !ok {
-			v["status"] = "success"
-		}
-	case map[string]string:
-		if _, ok := v["status"]; !ok {
-			v["status"] = "success"
+	if raw, err := json.Marshal(data); err == nil {
+		var object map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &object); err == nil && object != nil {
+			if _, exists := object["status"]; !exists {
+				object["status"] = json.RawMessage(`"success"`)
+			}
+			data = object
 		}
 	}
 
