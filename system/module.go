@@ -1,4 +1,4 @@
-package diagnostics
+package system
 
 import (
 	"github.com/sendelius/go/scheduler"
@@ -16,7 +16,7 @@ func New(s *scheduler.Scheduler) *Module {
 }
 
 func (m *Module) Start(srv *server.Service) {
-	handler := newHandler(m.service)
+	handler := newHandler(m.service, srv)
 	registerRoutes(srv, handler)
 }
 

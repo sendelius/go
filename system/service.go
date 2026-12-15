@@ -1,4 +1,4 @@
-package diagnostics
+package system
 
 import (
 	"time"
