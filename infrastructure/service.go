@@ -277,37 +277,34 @@ func (s *Service[T]) GetList(request *ListRequest, conf *ListConfig) ([]T, int64
 	}
 
 	limit := request.Limit
-	if limit <= 0 {
-		limit = 100
-	}
-	if limit > 1000 {
-		limit = 1000
-	}
 
-	last := int(math.Ceil(float64(total) / float64(limit)))
-	if last == 0 {
-		page = 1
-	} else if page > last {
-		page = last
-	}
+	if limit > 0 {
+		last := int(math.Ceil(float64(total) / float64(limit)))
+		if last == 0 {
+			page = 1
+		} else if page > last {
+			page = last
+		}
 
-	offset := (page - 1) * limit
-	if page < last {
-		pagination.Next = new(page + 1)
-	}
-	if page > 1 {
-		pagination.Prev = new(page - 1)
+		offset := (page - 1) * limit
+		if page < last {
+			pagination.Next = new(page + 1)
+		}
+		if page > 1 {
+			pagination.Prev = new(page - 1)
+		}
+
+		db = db.Limit(limit).Offset(offset)
+
+		pagination.Page = page
+		pagination.Limit = limit
+		pagination.Last = last
 	}
 
 	// получение записей
-	db = db.Limit(limit).Offset(offset)
 	if err := db.Find(&items).Error; err != nil {
 		return nil, 0, pagination, s.Error(err)
 	}
-
-	pagination.Page = page
-	pagination.Limit = limit
-	pagination.Last = last
 
 	return items, total, pagination, nil
 }

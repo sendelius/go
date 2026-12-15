@@ -46,14 +46,6 @@ func (d *Dictionary[T]) Search(value string, config SearchConfig[T]) []SearchRes
 
 	limit := config.Limit
 
-	if limit <= 0 {
-		limit = 100
-	}
-
-	if limit > 100 {
-		limit = 100
-	}
-
 	results := make([]SearchResult[T], 0)
 
 	for _, item := range d.Data {
@@ -102,7 +94,7 @@ func (d *Dictionary[T]) Search(value string, config SearchConfig[T]) []SearchRes
 		return false
 	})
 
-	if len(results) > limit {
+	if limit > 0 && len(results) > limit {
 		results = results[:limit]
 	}
 
