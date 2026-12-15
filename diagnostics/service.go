@@ -22,7 +22,7 @@ func (s *Service) Snapshot() *Snapshot {
 	now := time.Now()
 
 	result := &Snapshot{
-		Status:        "ok",
+		Status:        "success",
 		StartedAt:     s.startedAt,
 		UptimeSeconds: int64(now.Sub(s.startedAt).Seconds()),
 		CheckedAt:     now,
