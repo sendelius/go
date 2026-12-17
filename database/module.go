@@ -4,7 +4,6 @@ import (
 	"log"
 	"time"
 
-	"github.com/sendelius/go/env"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -30,9 +29,7 @@ func New(dbName ...string) *Module {
 	}
 
 	logLevel := logger.Silent
-	if env.Bool("DEV_MODE") {
-		logLevel = logger.Info
-	}
+	// TODO: сюда сделать вместо лога запросов в консоль, лог в файл
 
 	for i := 0; i < 30; i++ {
 		service.db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{
