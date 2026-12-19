@@ -2,13 +2,10 @@ package scheduler
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"sort"
 	"sync"
 	"time"
-
-	"github.com/sendelius/go/apperrors"
 )
 
 type Handler func(ctx context.Context) error
@@ -50,18 +47,18 @@ func newService() *Service {
 
 func (s *Service) Register(name string, interval time.Duration, handler Handler) {
 	if name == "" || interval <= 0 || handler == nil {
-		log.Panic(apperrors.New(ErrorInvalidTask, "недопустимая задача").Build())
+		log.Panic("планировщик: недопустимая задача")
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if s.started {
-		log.Panic(apperrors.New(ErrorAlreadyStarted, "планировщик уже запущен").Build())
+		log.Panic("планировщик: уже запущен")
 	}
 
 	if _, exists := s.tasks[name]; exists {
-		log.Panic(apperrors.New(ErrorTaskAlreadyRegistered, fmt.Sprintf("задача %s уже зарегистрирована", name)).Build())
+		log.Panicf("планировщик: задача %s уже зарегистрирована", name)
 	}
 
 	s.tasks[name] = &task{
@@ -80,7 +77,7 @@ func (s *Service) Start(ctx context.Context) {
 
 	if s.started {
 		s.mu.Unlock()
-		log.Panic(apperrors.New(ErrorAlreadyStarted, "планировщик уже запущен").Build())
+		log.Panic("планировщик: уже запущен")
 	}
 
 	s.started = true
