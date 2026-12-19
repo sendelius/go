@@ -12,7 +12,7 @@ func New() *Module {
 	}
 }
 
-func (m *Module) Start(ctx context.Context) error {
+func (m *Module) Start(ctx context.Context) {
 	m.service.Start(ctx)
 }
 
