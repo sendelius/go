@@ -24,16 +24,23 @@ type Module struct {
 func New(
 	host string,
 	checkRequest func(http.ResponseWriter, *http.Request) (context.Context, error),
-	scheduler *scheduler.Service,
+	schedulers ...*scheduler.Service,
 ) *Module {
 	mux := http.NewServeMux()
-	service := newService(mux, checkRequest, scheduler)
+
+	var schedulerService *scheduler.Service
+	if len(schedulers) > 0 {
+		schedulerService = schedulers[0]
+	}
+
+	service := newService(mux, checkRequest, schedulerService)
+
 	return &Module{
 		host:         host,
 		mux:          mux,
 		service:      service,
 		checkRequest: checkRequest,
-		scheduler:    scheduler,
+		scheduler:    schedulerService,
 	}
 }
 

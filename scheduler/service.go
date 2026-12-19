@@ -48,20 +48,20 @@ func newService() *Service {
 	}
 }
 
-func (s *Service) Register(name string, interval time.Duration, handler Handler) error {
+func (s *Service) Register(name string, interval time.Duration, handler Handler) {
 	if name == "" || interval <= 0 || handler == nil {
-		return apperrors.New(ErrorInvalidTask, "недопустимая задача").Build()
+		log.Panic(apperrors.New(ErrorInvalidTask, "недопустимая задача").Build())
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if s.started {
-		return apperrors.New(ErrorAlreadyStarted, "планировщик уже запущен").Build()
+		log.Panic(apperrors.New(ErrorAlreadyStarted, "планировщик уже запущен").Build())
 	}
 
 	if _, exists := s.tasks[name]; exists {
-		return apperrors.New(ErrorTaskAlreadyRegistered, fmt.Sprintf("задача %s уже зарегистрирована", name)).Build()
+		log.Panic(apperrors.New(ErrorTaskAlreadyRegistered, fmt.Sprintf("задача %s уже зарегистрирована", name)).Build())
 	}
 
 	s.tasks[name] = &task{
@@ -69,11 +69,9 @@ func (s *Service) Register(name string, interval time.Duration, handler Handler)
 		interval: interval,
 		handler:  handler,
 	}
-
-	return nil
 }
 
-func (s *Service) Start(ctx context.Context) error {
+func (s *Service) Start(ctx context.Context) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -82,7 +80,7 @@ func (s *Service) Start(ctx context.Context) error {
 
 	if s.started {
 		s.mu.Unlock()
-		return apperrors.New(ErrorAlreadyStarted, "планировщик уже запущен").Build()
+		log.Panic(apperrors.New(ErrorAlreadyStarted, "планировщик уже запущен").Build())
 	}
 
 	s.started = true
@@ -122,8 +120,6 @@ func (s *Service) Start(ctx context.Context) error {
 		s.mu.Unlock()
 		close(s.done)
 	}()
-
-	return nil
 }
 
 func (s *Service) Stop() {

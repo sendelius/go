@@ -13,7 +13,7 @@ func New() *Module {
 }
 
 func (m *Module) Start(ctx context.Context) error {
-	return m.service.Start(ctx)
+	m.service.Start(ctx)
 }
 
 func (m *Module) Service() *Service {
