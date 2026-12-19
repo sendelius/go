@@ -35,7 +35,7 @@ func (h *Handler[TUser, TSession]) Login(w http.ResponseWriter, r *http.Request)
 	request := new(struct {
 		Login    string `json:"login" validate:"required"`
 		Password string `json:"password" validate:"required"`
-		Captcha  string `json:"captcha"`
+		Captcha  string `json:"captcha" validate:"required"`
 	})
 	if !h.Request.Validate(w, r, request) {
 		return
@@ -64,7 +64,7 @@ func (h *Handler[TUser, TSession]) Register(w http.ResponseWriter, r *http.Reque
 		Name    string `json:"name" validate:"required"`
 		Email   string `json:"email" validate:"required"`
 		Phone   string `json:"phone"`
-		Captcha string `json:"captcha"`
+		Captcha string `json:"captcha" validate:"required"`
 	})
 	if !h.Request.Validate(w, r, request) {
 		return
@@ -96,7 +96,7 @@ func (h *Handler[TUser, TSession]) Register(w http.ResponseWriter, r *http.Reque
 func (h *Handler[TUser, TSession]) Forgot(w http.ResponseWriter, r *http.Request) {
 	request := new(struct {
 		Email   string `json:"email" validate:"required"`
-		Captcha string `json:"captcha"`
+		Captcha string `json:"captcha" validate:"required"`
 	})
 	if !h.Request.Validate(w, r, request) {
 		return

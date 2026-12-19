@@ -11,4 +11,5 @@ const (
 	ErrorLogoutComplete  = "SND:SES:0008"
 	ErrorCreate          = "SND:SES:0009"
 	ErrorCreateComplete  = "SND:SES:0010"
+	ErrorDelete          = "SND:SES:0011"
 )

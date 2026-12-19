@@ -224,3 +224,18 @@ func (s *Service[T]) RemoveExpired() error {
 func (s *Service[T]) RemoveByToken(token string) {
 	s.Db().Where("token = ?", hashToken(token)).Delete(s.factory())
 }
+
+func (s *Service[T]) RemoveByIDForUser(id string, userID string) error {
+	var item T
+
+	tx := s.Db().Where("id = ? AND user_id = ?", id, userID).Delete(&item)
+	if tx.Error != nil {
+		return s.Error(tx.Error)
+	}
+
+	if tx.RowsAffected == 0 {
+		return apperrors.New(ErrorDelete, "сессия не найдена").Status(http.StatusNotFound).Build()
+	}
+
+	return nil
+}

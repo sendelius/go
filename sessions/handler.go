@@ -108,8 +108,9 @@ func (h *Handler[T]) UpdateBearer(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler[T]) Delete(w http.ResponseWriter, r *http.Request) {
 	id := h.Request.GetParam(r, "id")
+	user, _ := UserFromContext(r.Context())
 
-	err := h.sessions.DeleteByID(id)
+	err := h.sessions.RemoveByIDForUser(id, user.ID)
 	if err != nil {
 		h.Response.Error(w, r, err)
 		return
