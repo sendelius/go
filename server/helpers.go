@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"reflect"
 	"strings"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/sendelius/go/apperrors"
+	"github.com/sendelius/go/env"
 )
 
 func withParams(pattern string, next http.HandlerFunc) http.HandlerFunc {
@@ -189,4 +191,28 @@ func setQueryParams(dst any, params map[string]any) {
 	for key, value := range params {
 		setter.SetQueryParam(key, value)
 	}
+}
+
+func checkWebSocketOrigin(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+
+	parsed, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+
+	if parsed.Host == r.Host {
+		return true
+	}
+
+	for _, allowed := range env.Array("CORS_ORIGINS", ",") {
+		if strings.TrimSpace(allowed) == origin {
+			return true
+		}
+	}
+
+	return false
 }

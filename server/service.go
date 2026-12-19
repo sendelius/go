@@ -3,33 +3,33 @@ package server
 import (
 	"context"
 	"net/http"
-	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/sendelius/go/apperrors"
+	"github.com/sendelius/go/scheduler"
 )
-
-type Endpoint struct {
-	Method string `json:"method"`
-	Path   string `json:"path"`
-	Access string `json:"access"`
-}
 
 type Service struct {
 	mux          *http.ServeMux
 	checkRequest func(http.ResponseWriter, *http.Request) (context.Context, error)
 	endpointsMu  sync.RWMutex
-	endpoints    []Endpoint
+	endpoints    []map[string]any
+	startedAt    time.Time
+	scheduler    *scheduler.Service
 }
 
 func newService(
 	mux *http.ServeMux,
 	checkRequest func(http.ResponseWriter, *http.Request) (context.Context, error),
+	scheduler *scheduler.Service,
 ) *Service {
 	return &Service{
 		mux:          mux,
 		checkRequest: checkRequest,
+		scheduler:    scheduler,
+		startedAt:    time.Now(),
 	}
 }
 
@@ -43,6 +43,30 @@ func (s *Service) ProtectedRoute(pattern string, handler http.HandlerFunc) {
 
 func (s *Service) WebSocketRoute(pattern string, handler WebSocketHandler) {
 	s.registerRoute(pattern, "protected", s.protectedHandler(nil, handler))
+}
+
+func (s *Service) GetEndpoints() []map[string]any {
+	s.endpointsMu.RLock()
+	defer s.endpointsMu.RUnlock()
+
+	result := make([]map[string]any, len(s.endpoints))
+	copy(result, s.endpoints)
+
+	return result
+}
+
+func (s *Service) GetStatus() map[string]any {
+	now := time.Now()
+	result := map[string]any{
+		"started_at":     s.startedAt,
+		"uptime_seconds": int64(now.Sub(s.startedAt).Seconds()),
+	}
+
+	if s.scheduler != nil {
+		result["scheduler"] = s.scheduler.Info()
+	}
+
+	return result
 }
 
 func (s *Service) publicHandler(handler http.HandlerFunc) http.HandlerFunc {
@@ -104,28 +128,10 @@ func (s *Service) registerRoute(
 	s.mux.HandleFunc(pattern, withParams(pattern, handler))
 
 	s.endpointsMu.Lock()
-	s.endpoints = append(s.endpoints, Endpoint{
-		Method: method,
-		Path:   path,
-		Access: access,
+	s.endpoints = append(s.endpoints, map[string]any{
+		"method": method,
+		"path":   path,
+		"access": access,
 	})
 	s.endpointsMu.Unlock()
-}
-
-func (s *Service) Endpoints() []Endpoint {
-	s.endpointsMu.RLock()
-	defer s.endpointsMu.RUnlock()
-
-	result := make([]Endpoint, len(s.endpoints))
-	copy(result, s.endpoints)
-
-	sort.Slice(result, func(i, j int) bool {
-		if result[i].Path != result[j].Path {
-			return result[i].Path < result[j].Path
-		}
-
-		return result[i].Method < result[j].Method
-	})
-
-	return result
 }

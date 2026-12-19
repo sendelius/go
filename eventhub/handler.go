@@ -5,14 +5,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/sendelius/go/env"
 	"github.com/sendelius/go/server"
 	"github.com/sendelius/go/sessions"
-)
-
-const (
-	pongWait   = 60 * time.Second
-	pingPeriod = 54 * time.Second
-	writeWait  = 10 * time.Second
 )
 
 type Handler struct {
@@ -34,6 +29,10 @@ func (h *Handler) Connect(ws *server.WebSocket, r *http.Request) {
 		return
 	}
 	defer sub.Close()
+
+	pongWait := time.Duration(env.Int("EVENTHUB_PONG_WAIT", 60)) * time.Second
+	pingPeriod := time.Duration(env.Int("EVENTHUB_PING_PERIOD", 54)) * time.Second
+	writeWait := time.Duration(env.Int("EVENTHUB_WRITE_WAIT", 10)) * time.Second
 
 	ws.SetReadLimit(1024)
 	_ = ws.SetReadDeadline(time.Now().Add(pongWait))

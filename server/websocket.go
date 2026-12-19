@@ -2,13 +2,10 @@ package server
 
 import (
 	"net/http"
-	"net/url"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/sendelius/go/env"
 )
 
 type WebSocket struct {
@@ -24,30 +21,6 @@ var upgrader = websocket.Upgrader{
 	CheckOrigin:     checkWebSocketOrigin,
 }
 
-func checkWebSocketOrigin(r *http.Request) bool {
-	origin := r.Header.Get("Origin")
-	if origin == "" {
-		return true
-	}
-
-	parsed, err := url.Parse(origin)
-	if err != nil {
-		return false
-	}
-
-	if parsed.Host == r.Host {
-		return true
-	}
-
-	for _, allowed := range env.Array("CORS_ORIGINS", ",") {
-		if strings.TrimSpace(allowed) == origin {
-			return true
-		}
-	}
-
-	return false
-}
-
 func (ws *WebSocket) ReadJSON(value any) error {
 	return ws.conn.ReadJSON(value)
 }
@@ -55,7 +28,6 @@ func (ws *WebSocket) ReadJSON(value any) error {
 func (ws *WebSocket) WriteJSON(value any) error {
 	ws.writeMu.Lock()
 	defer ws.writeMu.Unlock()
-
 	return ws.conn.WriteJSON(value)
 }
 
@@ -78,12 +50,7 @@ func (ws *WebSocket) SetPongHandler(handler func(string) error) {
 func (ws *WebSocket) WritePing() error {
 	ws.writeMu.Lock()
 	defer ws.writeMu.Unlock()
-
-	return ws.conn.WriteControl(
-		websocket.PingMessage,
-		nil,
-		time.Now().Add(10*time.Second),
-	)
+	return ws.conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(10*time.Second))
 }
 
 func (ws *WebSocket) Close() error {

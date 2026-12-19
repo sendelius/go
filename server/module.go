@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/sendelius/go/apperrors"
+	"github.com/sendelius/go/scheduler"
 )
 
 var response Response
@@ -17,23 +18,29 @@ type Module struct {
 	mux          *http.ServeMux
 	service      *Service
 	checkRequest func(http.ResponseWriter, *http.Request) (context.Context, error)
+	scheduler    *scheduler.Service
 }
 
 func New(
 	host string,
 	checkRequest func(http.ResponseWriter, *http.Request) (context.Context, error),
+	scheduler *scheduler.Service,
 ) *Module {
 	mux := http.NewServeMux()
-	service := newService(mux, checkRequest)
+	service := newService(mux, checkRequest, scheduler)
 	return &Module{
 		host:         host,
 		mux:          mux,
 		service:      service,
 		checkRequest: checkRequest,
+		scheduler:    scheduler,
 	}
 }
 
 func (m *Module) Start() {
+	handler := newHandler(m.service)
+	registerRoutes(m.service, handler)
+
 	// 404 ошибка
 	m.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, r, apperrors.New(ErrorNotFound, "метод не найден").Build(), http.StatusNotFound)

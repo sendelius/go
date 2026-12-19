@@ -9,8 +9,6 @@ import (
 	"github.com/sendelius/go/apperrors"
 )
 
-const defaultBuffer = 32
-
 type Service struct {
 	mu            sync.Mutex
 	subscriptions map[string]map[string]*Subscription
@@ -38,7 +36,7 @@ func (s *Service) Subscribe(userID string, buffer int) (*Subscription, error) {
 	}
 
 	if buffer <= 0 {
-		buffer = defaultBuffer
+		buffer = 32
 	}
 
 	s.mu.Lock()
