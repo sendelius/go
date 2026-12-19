@@ -34,35 +34,60 @@ func newService(
 }
 
 func (s *Service) PublicRoute(pattern string, handler http.HandlerFunc) {
-	s.registerRoute(pattern, "public", func(w http.ResponseWriter, req *http.Request) {
-		if s.checkRequest != nil {
-			ctx, err := s.checkRequest(w, req)
-			if err == nil && ctx != nil {
-				req = req.WithContext(ctx)
-			}
-		}
-
-		handler.ServeHTTP(w, req)
-	})
+	s.registerRoute(pattern, "public", s.publicHandler(handler))
 }
 
 func (s *Service) ProtectedRoute(pattern string, handler http.HandlerFunc) {
-	s.registerRoute(pattern, "protected", func(w http.ResponseWriter, req *http.Request) {
+	s.registerRoute(pattern, "protected", s.protectedHandler(handler, nil))
+}
+
+func (s *Service) WebSocketRoute(pattern string, handler WebSocketHandler) {
+	s.registerRoute(pattern, "protected", s.protectedHandler(nil, handler))
+}
+
+func (s *Service) publicHandler(handler http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.checkRequest != nil {
+			ctx, err := s.checkRequest(w, r)
+			if err == nil && ctx != nil {
+				r = r.WithContext(ctx)
+			}
+		}
+		handler.ServeHTTP(w, r)
+	}
+}
+
+func (s *Service) protectedHandler(handler http.HandlerFunc, wsHandler WebSocketHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
 		if s.checkRequest == nil {
-			response.Error(w, req, apperrors.New(ErrorSessionCheckerInvalid, "проверка сессии не настроена").Build(), http.StatusInternalServerError)
+			response.Error(w, r, apperrors.New(ErrorSessionCheckerInvalid, "проверка сессии не настроена").Build(), http.StatusInternalServerError)
 			return
 		}
-		ctx, err := s.checkRequest(w, req)
+		ctx, err := s.checkRequest(w, r)
 		if err != nil {
-			response.Error(w, req, err, http.StatusUnauthorized)
+			response.Error(w, r, err, http.StatusUnauthorized)
 			return
 		}
 		if ctx == nil {
-			response.Error(w, req, apperrors.New(ErrorSessionInvalid, "требуется авторизация").Build(), http.StatusUnauthorized)
+			response.Error(w, r, apperrors.New(ErrorSessionInvalid, "требуется авторизация").Build(), http.StatusUnauthorized)
 			return
 		}
-		handler.ServeHTTP(w, req.WithContext(ctx))
-	})
+
+		r = r.WithContext(ctx)
+		if wsHandler != nil {
+			conn, err := upgrader.Upgrade(w, r, nil)
+			if err != nil {
+				return
+			}
+
+			ws := &WebSocket{conn: conn}
+			defer ws.Close()
+			wsHandler(ws, r)
+			return
+		}
+
+		handler.ServeHTTP(w, r)
+	}
 }
 
 func (s *Service) registerRoute(
