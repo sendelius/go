@@ -1,5 +1,7 @@
 package eventhub
 
+import "github.com/sendelius/go/server"
+
 type Module struct {
 	service *Service
 }
@@ -16,4 +18,9 @@ func (m *Module) Service() *Service {
 
 func (m *Module) Close() {
 	m.service.Close()
+}
+
+func (m *Module) Start(srv *server.Service) {
+	handler := newHandler(m.service)
+	registerRoutes(srv, handler)
 }
